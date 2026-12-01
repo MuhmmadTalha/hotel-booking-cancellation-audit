@@ -72,6 +72,8 @@ Then open `Hotel_Cancellation_Audit.ipynb` in VS Code, select the virtual-enviro
 - `robustness_audit.py`: repeated-seed, individual-feature-ablation, and rolling-cutoff checks.
 - `results/robustness/`: robustness CSVs and the generated comparison plot.
 - `Hotel_Cancellation_Audit.ipynb`: full analysis, visualizations, model training, and evaluation.
+- `reports/`: project report PDFs.
+- `drive_link.txt`: Google Drive link to the project files.
 
 ## Limitations
 
