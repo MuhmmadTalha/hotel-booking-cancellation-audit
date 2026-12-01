@@ -5,11 +5,21 @@ A machine-learning project that predicts hotel booking cancellations while exami
 ## Key findings
 
 - Including `reservation_status` and `reservation_status_date` produces perfect scores across all models. These fields leak the outcome and must not be used for prediction.
-- In the conservative clean-feature setting, XGBoost achieved:
-  - PR-AUC: 0.640
-  - ROC-AUC: 0.793
-  - Accuracy: 0.743
-- A random train/test split increased clean XGBoost PR-AUC from 0.640 to 0.717, showing that random splitting can overestimate real future performance.
+- On the honest setting (chronological split + clean features), **Logistic Regression** was the best model by PR-AUC and F1:
+
+  | Model | PR-AUC | ROC-AUC | F1 | Recall | Accuracy |
+  |---|---|---|---|---|---|
+  | Dummy (prior) | 0.331 | 0.500 | 0.000 | 0.000 | 0.669 |
+  | **Logistic Regression** | **0.652** | 0.788 | **0.564** | **0.487** | **0.751** |
+  | XGBoost | 0.640 | **0.793** | 0.534 | 0.443 | 0.743 |
+  | LightGBM | 0.640 | 0.793 | 0.523 | 0.427 | 0.742 |
+  | Random Forest | 0.624 | 0.792 | 0.504 | 0.396 | 0.741 |
+  | Decision Tree | 0.592 | 0.765 | 0.509 | 0.427 | 0.726 |
+
+- Hyperparameter tuning (RandomizedSearchCV with `TimeSeriesSplit`, scored on PR-AUC) gave only small gains: XGBoost 0.640 → 0.647 and LightGBM 0.640 → 0.643, still below Logistic Regression.
+- A random train/test split inflated clean XGBoost PR-AUC from 0.640 to 0.717 (mean 0.715 ± 0.002 across 10 seeds), showing that random splitting overestimates real future performance. Tree models gained roughly 0.06 ROC-AUC from random splitting, while Logistic Regression was barely affected.
+- The cancellation rate rises from about 25% in the training period to 33% in the test period, a real distribution shift that a random split hides.
+- `lead_time`, `previous_cancellations`, `total_of_special_requests`, `market_segment`, and `adr` were the most influential features in both Random Forest importances and Logistic Regression coefficients.
 - Features such as `country`, `deposit_type`, `assigned_room_type`, and `booking_changes` also increased performance, but their availability at prediction time should be carefully validated.
 
 ## Project goal
@@ -38,7 +48,9 @@ The dataset is downloaded locally with KaggleHub and is intentionally not includ
   - `clean`: uses a conservative set of features suitable for a realistic prediction setting.
 - Compared chronological and random train/test splits.
 - Evaluated Dummy Classifier, Logistic Regression, Decision Tree, Random Forest, XGBoost, and LightGBM.
+- Tuned XGBoost and LightGBM with time-aware cross-validation.
 - Used PR-AUC, ROC-AUC, precision, recall, F1, and calibration rather than accuracy alone.
+- Inspected feature importances and Logistic Regression coefficients to interpret what drives cancellation risk.
 
 ## Run locally
 
@@ -63,7 +75,15 @@ Then open `Hotel_Cancellation_Audit.ipynb` in VS Code, select the virtual-enviro
 
 - Results come from one dataset containing two Portuguese hotels.
 - A single chronological cutoff does not fully prove that the observed split difference generalizes.
+- The test period (Feb–Aug 2017) does not cover every season, so winter performance is untested.
+- Cost assumptions used for threshold selection are illustrative; a real hotel would need its own estimates.
 - Some feature availability assumptions should be validated against a real hotel-booking workflow.
+
+## Future work
+
+- Validate on a second hotel dataset from a different region.
+- Add SHAP for deeper feature-level explanations.
+- Use real deployment costs from a hotel partner to set the decision threshold.
 
 ## Tools
 
